@@ -19,6 +19,7 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { authClient } from "@/lib/auth-client";
 
 const categories = [
     { label: "Environmental Cleanup", value: "cleanup", emoji: "🌱" },
@@ -34,29 +35,70 @@ const categories = [
 const CreateEvent = () => {
     const router = useRouter();
 
+    const { data: session, isPending } = authClient.useSession();
+    const user = session?.user;
+
     const [eventType, setEventType] = useState("");
+    const [loading, setLoading] = useState(false);
 
     const handleSubmit = async (e) => {
         e.preventDefault();
 
-        const formData = new FormData(e.currentTarget);
-        const eventData = Object.fromEntries(formData.entries());
+        if (!user) {
+            alert("Please login first!");
+            return;
+        }
 
-        console.log('get event data', eventData);
-            const res = await fetch("http://localhost:8000/add-event", {
+        setLoading(true);
+
+        try {
+            // Get JWT token
+            const { data, error } = await authClient.token();
+
+            if (error || !data?.token) {
+                throw new Error(error?.message || "Failed to get JWT token");
+            }
+
+            const token = data.token;
+
+            const formData = new FormData(e.currentTarget);
+            const eventData = Object.fromEntries(formData.entries());
+
+            eventData.user = {
+                name: user.name,
+                email: user.email,
+            };
+
+            const res = await fetch("https://hermione-server-beryl.vercel.app/add-event", {
                 method: "POST",
                 headers: {
                     "Content-Type": "application/json",
+                    Authorization: `Bearer ${token}`,
                 },
                 body: JSON.stringify(eventData),
             });
 
+            if (!res.ok) {
+                throw new Error("Failed to publish event");
+            }
+
             const result = await res.json();
-            console.log('event complete', result);
+
             if (result.insertedId) {
                 router.push("/events");
+                router.refresh();
             }
+        } catch (error) {
+            console.error("Event creation error:", error);
+            alert(error.message || "Something went wrong!");
+        } finally {
+            setLoading(false);
+        }
     };
+
+    if (isPending) {
+        return <div className="pt-32 text-center">Loading...</div>;
+    }
 
     return (
         <main className="min-h-screen bg-[#f7f8f4] px-4 py-10 pt-28 dark:bg-background sm:px-6">
@@ -65,7 +107,6 @@ const CreateEvent = () => {
 
                 <div className="rounded-2xl border bg-white p-5 shadow-xl shadow-black/5 sm:p-8 dark:bg-card">
 
-                    {/* Header */}
                     <div className="mb-7">
                         <h1 className="text-2xl font-bold sm:text-3xl">
                             Create Your Event
@@ -78,15 +119,7 @@ const CreateEvent = () => {
 
                     <form onSubmit={handleSubmit} className="space-y-5">
 
-                        {/* Organizer Information */}
                         <div className="space-y-4">
-
-
-                        </div>
-
-                        {/* Basic Information */}
-                        <div className="space-y-4">
-
 
                             <Field>
                                 <FieldLabel htmlFor="title" className="font-bold">
@@ -136,11 +169,9 @@ const CreateEvent = () => {
                             </Field>
 
                             <Field>
-                                <div className="flex items-center justify-between">
-                                    <FieldLabel htmlFor="description" className="font-bold">
-                                        Description *
-                                    </FieldLabel>
-                                </div>
+                                <FieldLabel htmlFor="description" className="font-bold">
+                                    Description *
+                                </FieldLabel>
 
                                 <Textarea
                                     id="description"
@@ -153,11 +184,8 @@ const CreateEvent = () => {
 
                         </div>
 
-
                         <div className="border-t" />
 
-
-                        {/* Date & Location */}
                         <div className="space-y-4">
                             <div className="grid gap-4 sm:grid-cols-2">
 
@@ -193,7 +221,6 @@ const CreateEvent = () => {
                                 </Field>
 
                             </div>
-
                         </div>
 
                         <div className="grid gap-4 sm:grid-cols-2">
@@ -228,10 +255,9 @@ const CreateEvent = () => {
                             </Field>
 
                         </div>
+
                         <div className="border-t" />
 
-
-                        {/* Cover Image */}
                         <div className="space-y-4">
 
                             <h2 className="text-base font-bold">
@@ -239,8 +265,6 @@ const CreateEvent = () => {
                             </h2>
 
                             <Field>
-
-
                                 <Input
                                     id="thumbnail"
                                     name="thumbnail"
@@ -250,18 +274,18 @@ const CreateEvent = () => {
                                     className="h-11"
                                 />
                             </Field>
+
                         </div>
 
-
-                        {/* Submit */}
                         <div className="border-t pt-5">
 
                             <Button
                                 type="submit"
+                                disabled={loading || !user}
                                 className="h-11 w-full bg-emerald-700 px-7 text-white hover:bg-emerald-800"
                             >
-                                Publish Event
-                                <ArrowRight size={17} />
+                                {loading ? "Publishing..." : "Publish Event"}
+                                {!loading && <ArrowRight size={17} />}
                             </Button>
 
                         </div>

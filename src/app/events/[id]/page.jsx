@@ -1,6 +1,9 @@
 import React from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { headers } from "next/headers";
+import { auth } from "@/lib/auth";
+
 import {
     CalendarDays,
     MapPin,
@@ -12,19 +15,52 @@ import {
     Building2,
 } from "lucide-react";
 
+import JoinEvent from "@/components/JoinEvent";
+
 const EventDetailPage = async ({ params }) => {
     const { id } = await params;
 
-    const res = await fetch(`http://localhost:8000/events/${id}`, {
-        cache: "no-store",
+    // Get request headers
+    const requestHeaders = await headers();
+
+    // Get JWT token
+    const tokenResponse = await auth.api.getToken({
+        headers: requestHeaders,
     });
 
-    if (!res.ok) {
-        throw new Error("Failed to fetch event");
+    const token = tokenResponse?.token;
+
+    if (!token) {
+        throw new Error("JWT token not found. Please login again.");
     }
 
-    const event = await res.json();
+    // Fetch event with JWT
+    const res = await fetch(`https://hermione-server-peach.vercel.app/events/${id}`, {
+        cache: "no-store",
+        headers: {
+            Authorization: `Bearer ${token}`,
+        },
+    });
+    const responseText = await res.text();
 
+    console.log("Event API Status:", res.status);
+    console.log("Event API Response:", responseText);
+
+    if (!res.ok) {
+        throw new Error(
+            `API Error ${res.status}: ${responseText || "Empty response"}`
+        );
+    }
+
+    if (!responseText) {
+        throw new Error("Backend returned an empty event response");
+    }
+
+    const event = JSON.parse(responseText);
+
+    if (!event) {
+        throw new Error("Event not found");
+    }
     const formattedDate = event.eventDate
         ? new Date(event.eventDate).toLocaleDateString("en-US", {
             weekday: "long",
@@ -195,15 +231,8 @@ const EventDetailPage = async ({ params }) => {
                                 </div>
                             </div>
 
-
-
                             {/* Join Event */}
-                            <button
-                                className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-4 font-bold text-white transition hover:bg-emerald-800 mt-11"
-                            >
-                                <Users size={20} />
-                                Join This Event
-                            </button>
+                            <JoinEvent event={event}></JoinEvent>
                         </div>
                     </aside>
                 </div>
