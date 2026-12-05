@@ -65,8 +65,8 @@ const CreateEvent = () => {
             const eventData = Object.fromEntries(formData.entries());
 
             eventData.user = {
-                name: user.name,
-                email: user.email,
+                name: user?.name,
+                email: user?.email,
             };
 
             const res = await fetch("https://hermione-server-beryl.vercel.app/add-event", {
