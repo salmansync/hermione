@@ -10,7 +10,10 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
-
+  trustedOrigins: [
+    ' http://localhost:3000',
+    'https://hermione-seven.vercel.app',
+  ],
   socialProviders: {
     github: {
       clientId: process.env.GITHUB_CLIENT_ID,

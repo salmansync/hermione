@@ -63,7 +63,7 @@ const CreateEvent = () => {
 
             const formData = new FormData(e.currentTarget);
             const eventData = Object.fromEntries(formData.entries());
-
+            console.log(eventData)
             eventData.user = {
                 name: user?.name,
                 email: user?.email,
@@ -90,7 +90,7 @@ const CreateEvent = () => {
             }
         } catch (error) {
             console.error("Event creation error:", error);
-            alert(error.message || "Something went wrong!");
+            // alert(error.message || "Something went wrong!");
         } finally {
             setLoading(false);
         }
