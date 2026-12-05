@@ -25,7 +25,7 @@ const UpcomingPage = async () => {
     const token = tokenResponse?.token;
 
     if (!token) {
-        throw new Error("JWT token not found. Please login again.");
+        throw new Error("JWT token not found. Please login again. ");
     }
 
     // Fetch all events with JWT
