@@ -49,9 +49,12 @@ const CreateEvent = () => {
             return;
         }
 
+
         setLoading(true);
 
         try {
+            const formData = new FormData(e.currentTarget);
+            const eventData = Object.fromEntries(formData.entries());
             // Get JWT token
             const { data, error } = await authClient.token();
 
@@ -61,8 +64,7 @@ const CreateEvent = () => {
 
             const token = data.token;
 
-            const formData = new FormData(e.currentTarget);
-            const eventData = Object.fromEntries(formData.entries());
+
             console.log(eventData)
             eventData.user = {
                 name: user?.name,
